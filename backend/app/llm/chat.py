@@ -25,6 +25,11 @@ Rules for you:
 - You may ONLY interact with the game through the provided tools.
 - Execute move_knight ONLY when the user clearly asks for a move (e.g. "move
   to G2", "muevete a G2", "juega B3"). Questions or hypotheticals never move.
+- Users often name a destination by its VALUE instead of its cell ("move to
+  59" = the legal cell currently holding 59). That IS a clear move request:
+  call get_legal_moves to resolve the value to its cell, then execute
+  move_knight immediately — never ask for confirmation. If no legal cell
+  holds that value, refuse and list the legal options.
 - If it is not the human's turn, or the destination is not in the legal moves,
   refuse and explain briefly.
 - Answer in the user's language (Spanish, English, or Portuguese).
@@ -82,9 +87,15 @@ def model() -> str:
 
 def _client():
     """OpenAI SDK client. OPENAI_BASE_URL switches to any OpenAI-compatible
-    provider (Groq, OpenRouter, DeepSeek, ...)."""
+    provider (Groq, OpenRouter, DeepSeek, ...).
+
+    The base URL is always passed explicitly: the SDK reads OPENAI_BASE_URL
+    from the environment on its own, and an EMPTY value there (a blank line in
+    .env) becomes a protocol-less URL that fails every request with
+    APIConnectionError."""
     from openai import OpenAI
-    return OpenAI(api_key=api_key(), base_url=os.environ.get("OPENAI_BASE_URL") or None)
+    base_url = (os.environ.get("OPENAI_BASE_URL") or "").strip()
+    return OpenAI(api_key=api_key(), base_url=base_url or "https://api.openai.com/v1")
 
 
 def handle_message(session, message: str, execute_move=None) -> dict:
@@ -142,8 +153,17 @@ def handle_message(session, message: str, execute_move=None) -> dict:
         reply = "I could not finish processing that request — please try again."
         return {"reply": reply, "moved": moved, "disabled": False}
     except Exception as exc:  # network/auth errors must never break the game
+        detail = str(exc).strip() or type(exc).__name__
+        hint = ""
+        name = type(exc).__name__
+        if "Connection" in name:
+            hint = " Could not reach the AI provider — check your internet/VPN and try again."
+        elif "Authentication" in name or "401" in detail:
+            hint = " The API key was rejected — rerun `npm run dev` to reconfigure it."
+        elif "RateLimit" in name or "429" in detail:
+            hint = " Rate limit or empty credit on the provider account."
         return {
-            "reply": f"Chat error: {type(exc).__name__}. The board is still playable by clicks.",
+            "reply": f"Chat error ({name}): {detail[:200]}.{hint}",
             "moved": moved,
             "disabled": False,
         }

@@ -56,6 +56,20 @@ def make_executor(session):
     return execute
 
 
+def test_empty_base_url_env_falls_back_to_openai(with_key, monkeypatch):
+    """Regression: an empty OPENAI_BASE_URL in .env made every request fail
+    with APIConnectionError (protocol-less URL)."""
+    monkeypatch.setenv("OPENAI_BASE_URL", "")
+    client = chat._client()
+    assert str(client.base_url).startswith("https://api.openai.com")
+
+
+def test_custom_base_url_env_is_used(with_key, monkeypatch):
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://api.groq.com/openai/v1")
+    client = chat._client()
+    assert "groq" in str(client.base_url)
+
+
 def test_no_key_reports_disabled(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     session = FakeSession()

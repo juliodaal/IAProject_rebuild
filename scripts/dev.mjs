@@ -36,10 +36,12 @@ const readEnv = () => {
 }
 
 const writeEnv = (vars) => {
-  writeFileSync(
-    envFile,
-    Object.entries(vars).map(([k, v]) => `${k}=${v ?? ''}`).join('\n') + '\n',
-  )
+  // Never write empty optional vars: an empty OPENAI_BASE_URL in the env
+  // breaks the OpenAI SDK (it uses "" as the request base URL).
+  const lines = Object.entries(vars)
+    .filter(([k, v]) => k === 'OPENAI_API_KEY' || (v && String(v).trim()))
+    .map(([k, v]) => `${k}=${v ?? ''}`)
+  writeFileSync(envFile, lines.join('\n') + '\n')
 }
 
 const env = readEnv()
