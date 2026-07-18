@@ -84,14 +84,17 @@ def apply_move(
     marker: int,
     dest: tuple[int, int],
     erase_double: int | None = None,
+    validate: bool = True,
 ) -> MoveEffect:
     """Score + erase side-effect + knight relocation, in the original order
     (mover-peca: escolher-solucao runs while dest still holds its value, then mover).
 
     erase_double: value of the double the player chose to erase (human choice);
     bots/None fall back to the highest remaining double (manual's default).
+    validate=False skips the legality re-check for callers (the search
+    algorithms) whose destinations already come from legal_moves().
     """
-    if dest not in legal_moves(board, marker):
+    if validate and dest not in legal_moves(board, marker):
         raise IllegalMove(f"illegal destination {dest} for player {marker}")
 
     value = cell(board, *dest)
