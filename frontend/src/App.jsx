@@ -8,6 +8,7 @@ import ChatPanel from './components/ChatPanel.jsx'
 import BotControls from './components/BotControls.jsx'
 import AnalysisPanel from './components/AnalysisPanel.jsx'
 import StatsPanel from './components/StatsPanel.jsx'
+import TelemetryBar from './components/TelemetryBar.jsx'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -21,6 +22,8 @@ export default function App() {
   const [autoplay, setAutoplay] = useState(false)
   const [speed, setSpeed] = useState(600)
   const [toast, setToast] = useState(null)
+  const [telemetry, setTelemetry] = useState({})
+  const [lastConfig, setLastConfig] = useState(null)
   const botLoop = useRef(false)
   const autoplayRef = useRef(false)
   autoplayRef.current = autoplay
@@ -35,12 +38,20 @@ export default function App() {
     try {
       setAutoplay(false)
       const state = await api.newGame(config)
+      setLastConfig(config)
+      setTelemetry({})
       setView(state)
       setTab('chat')
     } catch (err) {
       showError(err)
     } finally {
       setStarting(false)
+    }
+  }
+
+  const noteTelemetry = (state) => {
+    if (state.bot) {
+      setTelemetry((t) => ({ ...t, [state.bot.player]: state.bot.metrics }))
     }
   }
 
@@ -54,6 +65,7 @@ export default function App() {
       while (current.current_is_bot && !current.finished) {
         await sleep(420) // let the previous move's animation land
         current = await api.botMove(current.game_id)
+        noteTelemetry(current)
         setView(current)
         if (current.mode === 'bvb' && !autoplayRef.current) break
       }
@@ -98,7 +110,10 @@ export default function App() {
     const tick = async () => {
       try {
         const state = await api.botMove(view.game_id)
-        if (!cancelled) setView(state)
+        if (!cancelled) {
+          noteTelemetry(state)
+          setView(state)
+        }
         if (state.finished) setAutoplay(false)
       } catch (err) {
         setAutoplay(false)
@@ -154,7 +169,12 @@ export default function App() {
       {view && (
         <main className="layout">
           <section className="board-side">
-            <HUD view={view} thinking={thinking} />
+            <HUD
+              view={view}
+              thinking={thinking}
+              onRematch={lastConfig ? () => startGame(lastConfig) : null}
+            />
+            <TelemetryBar view={view} telemetry={telemetry} />
             <Board view={view} onCellClick={onCellClick} busy={busy || thinking} />
           </section>
           <aside className="panel-side">

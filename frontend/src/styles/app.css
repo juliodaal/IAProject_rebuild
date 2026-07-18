@@ -64,7 +64,7 @@ button:disabled { cursor: not-allowed; }
   display: grid;
   grid-template-columns: minmax(0, 65fr) minmax(340px, 35fr);
   gap: 18px;
-  padding: 18px 22px;
+  padding: 16px 22px;
   max-width: 1500px;
   width: 100%;
   margin: 0 auto;
@@ -72,6 +72,19 @@ button:disabled { cursor: not-allowed; }
 }
 @media (max-width: 980px) {
   .layout { grid-template-columns: 1fr; }
+}
+
+/* Desktop: everything fits in one viewport — no page scroll. The board's
+   width is capped by the height left over after topbar/HUD/telemetry. */
+@media (min-width: 981px) {
+  .app { height: 100dvh; overflow: hidden; }
+  .layout { overflow: hidden; }
+  .panel-side { min-height: 0; }
+  .board-wrap {
+    align-self: center;
+    width: min(100%, calc(100dvh - 318px));
+    min-width: 320px;
+  }
 }
 
 .board-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -118,6 +131,7 @@ button:disabled { cursor: not-allowed; }
 .hud-last { font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
 .hud-last-label { color: var(--text-faint); letter-spacing: 2px; font-size: 11px; margin-right: 6px; }
 .hud-erased { color: var(--gold); }
+.hud-finished { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0; }
 .hud-result {
   font-family: var(--font-display); font-size: 20px; font-weight: 900; letter-spacing: 3px;
   animation: pulse-win 1.6s ease-in-out infinite;
@@ -125,6 +139,28 @@ button:disabled { cursor: not-allowed; }
 .hud-res-p1 { color: var(--p1); text-shadow: 0 0 24px var(--p1-glow); }
 .hud-res-p2 { color: var(--p2); text-shadow: 0 0 24px var(--p2-glow); }
 @keyframes pulse-win { 50% { opacity: 0.65; } }
+
+/* ============ telemetry ============ */
+.telemetry { display: flex; gap: 12px; }
+.tele-card {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  padding: 7px 12px;
+  min-width: 0;
+}
+.tele-p1 { border-left: 3px solid var(--p1); }
+.tele-p2 { border-left: 3px solid var(--p2); }
+.tele-engine {
+  font-family: var(--font-display); font-size: 11px; letter-spacing: 1px; white-space: nowrap;
+}
+.tele-p1 .tele-engine { color: var(--p1); }
+.tele-p2 .tele-engine { color: var(--p2); }
+.tele-stats { display: flex; gap: 14px; font-size: 12px; color: var(--text-dim); flex-wrap: wrap; justify-content: flex-end; }
+.tele-idle { color: var(--text-faint); }
+.tele-ok { color: var(--ok); }
+.tele-warn { color: var(--gold); }
 
 /* ============ board ============ */
 .board-wrap {

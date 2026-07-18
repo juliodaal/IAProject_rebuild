@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Dev bootstrap: ensure the OpenAI key (first run only, optional), then start
-// backend (:8000) and frontend (:5173) together.
-import { existsSync, writeFileSync } from 'node:fs'
+// Dev bootstrap: configure the AI-chat provider/key (console, before startup),
+// then start backend (:8000) and frontend (:5173) together.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
@@ -18,35 +18,75 @@ if (!existsSync(py)) {
   process.exit(1)
 }
 
-// Prompt only on first run (no .env yet) and only when a human is attached.
-// An empty OPENAI_API_KEY in .env means "user chose to skip" — don't nag again.
-if (!existsSync(envFile) && !process.stdin.isTTY) {
-  writeFileSync(envFile, 'OPENAI_API_KEY=\n')
-  console.log('\x1b[33m➜ Non-interactive run: created backend/.env without a key (AI chat disabled).\x1b[0m')
+const PROVIDERS = [
+  { id: '1', name: 'OpenAI', model: 'gpt-4o-mini', baseUrl: '', keyHint: 'sk-…  (platform.openai.com/api-keys)' },
+  { id: '2', name: 'Groq', model: 'llama-3.3-70b-versatile', baseUrl: 'https://api.groq.com/openai/v1', keyHint: 'gsk_… (console.groq.com — free tier)' },
+  { id: '3', name: 'OpenRouter', model: 'openai/gpt-4o-mini', baseUrl: 'https://openrouter.ai/api/v1', keyHint: 'sk-or-… (openrouter.ai/keys)' },
+  { id: '4', name: 'DeepSeek', model: 'deepseek-chat', baseUrl: 'https://api.deepseek.com', keyHint: 'sk-… (platform.deepseek.com)' },
+]
+
+const readEnv = () => {
+  if (!existsSync(envFile)) return {}
+  const out = {}
+  for (const line of readFileSync(envFile, 'utf8').split('\n')) {
+    const m = line.match(/^([A-Z_]+)=(.*)$/)
+    if (m) out[m[1]] = m[2].trim()
+  }
+  return out
 }
-if (!existsSync(envFile)) {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
-  console.log('\n\x1b[35m── AI chat setup (optional) ──\x1b[0m')
-  const key = (
-    await rl.question(
-      'Paste your OpenAI API key (saved to backend/.env, which is gitignored).\n' +
-        'Press Enter to skip — the game works fully without it, only the AI chat is disabled:\n> ',
-    )
-  ).trim()
-  rl.close()
-  writeFileSync(envFile, `OPENAI_API_KEY=${key}\n`)
-  console.log(
-    key
-      ? '\x1b[32m✔ Key saved to backend/.env\x1b[0m'
-      : '\x1b[33m➜ Skipped — AI chat will show as disabled. Add the key to backend/.env anytime.\x1b[0m',
+
+const writeEnv = (vars) => {
+  writeFileSync(
+    envFile,
+    Object.entries(vars).map(([k, v]) => `${k}=${v ?? ''}`).join('\n') + '\n',
   )
+}
+
+const env = readEnv()
+const hasKey = Boolean(env.OPENAI_API_KEY)
+
+if (!hasKey && process.stdin.isTTY) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+  console.log('\n\x1b[35m── AI chat setup ──\x1b[0m')
+  console.log('The chat panel needs an LLM API key (any OpenAI-compatible provider).')
+  console.log('The key is saved to backend/.env, which is gitignored.\n')
+  for (const p of PROVIDERS) console.log(`  [${p.id}] ${p.name.padEnd(11)} ${p.model}`)
+  console.log('  [Enter] Skip — play without AI chat\n')
+
+  const choice = (await rl.question('Choose a provider [1-4, Enter to skip]: ')).trim()
+  const provider = PROVIDERS.find((p) => p.id === choice)
+
+  if (!provider) {
+    rl.close()
+    writeEnv({ OPENAI_API_KEY: '' })
+    console.log('\x1b[33m➜ Skipped — AI chat disabled. Run `npm run dev` again anytime to configure it.\x1b[0m')
+  } else {
+    const key = (await rl.question(`${provider.name} API key  ${provider.keyHint}\n> `)).trim()
+    let model = provider.model
+    const customModel = (
+      await rl.question(`Model [Enter = ${provider.model}]: `)
+    ).trim()
+    if (customModel) model = customModel
+    rl.close()
+    writeEnv({ OPENAI_API_KEY: key, OPENAI_BASE_URL: provider.baseUrl, CHAT_MODEL: model })
+    console.log(
+      key
+        ? `\x1b[32m✔ ${provider.name} configured (${model}) → backend/.env\x1b[0m`
+        : '\x1b[33m➜ Empty key — AI chat disabled. Run `npm run dev` again to retry.\x1b[0m',
+    )
+  }
+} else if (!hasKey) {
+  if (!existsSync(envFile)) writeEnv({ OPENAI_API_KEY: '' })
+  console.log('\x1b[33m➜ No API key configured (non-interactive run): AI chat disabled.\x1b[0m')
+} else {
+  console.log(`\x1b[32m✔ AI chat configured (${env.CHAT_MODEL || 'gpt-4o-mini'})\x1b[0m`)
 }
 
 console.log('\n\x1b[36m➜ Starting backend :8000 and frontend :5173 …\x1b[0m')
 console.log('\x1b[32m➜ Open http://localhost:5173\x1b[0m\n')
 
-// Node API (not the CLI): per-command cwd keeps the commands free of absolute
-// paths, which breaks shell quoting when the repo path contains spaces.
+// concurrently Node API (not the CLI): per-command cwd keeps the commands free
+// of absolute paths, which break shell quoting when the repo path has spaces.
 const { default: concurrently } = await import('concurrently')
 const pyRel = process.platform === 'win32'
   ? '.venv\\Scripts\\python.exe'

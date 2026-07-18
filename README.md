@@ -40,7 +40,7 @@ A player without moves is blocked; when both are blocked, the highest score wins
 | **Minimax + Alpha-Beta** | adversarial | The game bot. Original heuristic `v = 3·depth + 5·(my points − opp points) + 2·remaining cells`, configurable depth and time limit, instrumented (nodes, α/β cuts, time). |
 | **BFS / DFS / A\*** | single-player search | The original Projeto1 solvers (A\* with both original heuristics `h1 = points-needed / avg-cell-value` and `h2 = 0.5·manhattan + accumulated`). |
 | **IDA\* / RBFS / SMA\*** | memory-bounded search | The "bonus" algorithms of the original manual, rebuilt from scratch. The original recursive Lisp solvers stack-overflowed on hard problems — these solve them in linear/bounded memory. |
-| **Greedy / A\*-guided** | bot engines | Extra selectable opponents so engines can be benchmarked against each other in Bot vs Bot. |
+| **Greedy + solver-guided engines** | bot engines | Every search algorithm doubles as a selectable opponent: BFS/DFS/A\*/IDA\*/RBFS/SMA\* plan a scoring path each turn and play its first step (greedy fallback), so any pair of algorithms can be benchmarked head-to-head in Bot vs Bot with live decision telemetry. |
 
 The **Analysis** tab runs all six solvers on the *current* board and compares nodes
 generated/expanded, solution depth, penetrance, **peak memory** and time. The **Stats** tab
@@ -69,9 +69,10 @@ npm run dev       # first run: asks for your OpenAI API key (Enter to skip)
 
 Open **http://localhost:5173**.
 
-> **About the API key** — the chat uses `gpt-4o-mini` (cheap). The key is stored only in
-> `backend/.env`, which is gitignored: everyone who clones the project uses their own key and
-> pays their own usage. No key = no chat, everything else works.
+> **About the API key** — the console wizard lets you pick any OpenAI-compatible provider:
+> OpenAI (`gpt-4o-mini`), Groq (free tier), OpenRouter or DeepSeek, plus a custom model name.
+> The key is stored only in `backend/.env`, which is gitignored: everyone who clones the
+> project uses their own key and pays their own usage. No key = no chat, everything else works.
 
 ## Architecture
 

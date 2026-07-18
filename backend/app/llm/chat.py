@@ -10,7 +10,7 @@ playable by clicks.
 import json
 import os
 
-MODEL = "gpt-4o-mini"   # cheap and capable enough for command interpretation
+DEFAULT_MODEL = "gpt-4o-mini"   # cheap and capable enough for command interpretation
 MAX_TOOL_ROUNDS = 6
 HISTORY_LIMIT = 20      # messages kept per game session
 
@@ -74,9 +74,17 @@ def api_key() -> str | None:
     return os.environ.get("OPENAI_API_KEY") or None
 
 
+def model() -> str:
+    """Chat model; CHAT_MODEL in backend/.env overrides (set by `npm run dev`
+    when picking a non-OpenAI provider)."""
+    return os.environ.get("CHAT_MODEL") or DEFAULT_MODEL
+
+
 def _client():
+    """OpenAI SDK client. OPENAI_BASE_URL switches to any OpenAI-compatible
+    provider (Groq, OpenRouter, DeepSeek, ...)."""
     from openai import OpenAI
-    return OpenAI(api_key=api_key())
+    return OpenAI(api_key=api_key(), base_url=os.environ.get("OPENAI_BASE_URL") or None)
 
 
 def handle_message(session, message: str, execute_move=None) -> dict:
@@ -103,7 +111,7 @@ def handle_message(session, message: str, execute_move=None) -> dict:
         client = _client()
         for _ in range(MAX_TOOL_ROUNDS):
             response = client.chat.completions.create(
-                model=MODEL, messages=messages, tools=TOOLS,
+                model=model(), messages=messages, tools=TOOLS,
             )
             choice = response.choices[0].message
             if not choice.tool_calls:

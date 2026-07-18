@@ -1,9 +1,14 @@
 import { useState } from 'react'
 
 const ENGINES = [
-  { id: 'alphabeta', label: 'Alpha-Beta (Minimax)' },
-  { id: 'greedy', label: 'Greedy' },
-  { id: 'astar', label: 'A*-guided' },
+  { id: 'alphabeta', label: 'Alpha-Beta (Minimax) — adversarial' },
+  { id: 'greedy', label: 'Greedy — highest cell now' },
+  { id: 'astar', label: 'A* — informed path planner' },
+  { id: 'idastar', label: 'IDA* — iterative deepening A*' },
+  { id: 'rbfs', label: 'RBFS — recursive best-first' },
+  { id: 'smastar', label: 'SMA* — memory-bounded A*' },
+  { id: 'bfs', label: 'BFS — breadth-first planner' },
+  { id: 'dfs', label: 'DFS — depth-first planner' },
 ]
 
 export default function NewGameModal({ onStart, starting }) {

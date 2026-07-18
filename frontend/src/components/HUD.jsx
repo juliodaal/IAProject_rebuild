@@ -1,4 +1,4 @@
-export default function HUD({ view, thinking }) {
+export default function HUD({ view, thinking, onRematch }) {
   const { scores, current, finished, winner, last_move: last, engines, blocked } = view
 
   const playerLabel = (p) =>
@@ -35,8 +35,15 @@ export default function HUD({ view, thinking }) {
       ))}
       <div className="hud-center">
         {finished ? (
-          <div className={`hud-result ${winner === 1 ? 'hud-res-p1' : winner === 2 ? 'hud-res-p2' : ''}`}>
-            {winner ? `PLAYER ${winner} WINS` : 'DRAW'}
+          <div className="hud-finished">
+            <div className={`hud-result ${winner === 1 ? 'hud-res-p1' : winner === 2 ? 'hud-res-p2' : ''}`}>
+              {winner ? `PLAYER ${winner} WINS` : 'DRAW'}
+            </div>
+            {onRematch && (
+              <button type="button" className="btn-primary btn-sm" onClick={onRematch}>
+                ↻ REMATCH
+              </button>
+            )}
           </div>
         ) : last ? (
           <div className="hud-last">
