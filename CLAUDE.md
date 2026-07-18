@@ -32,7 +32,7 @@ A web remake of Projeto2 (the adversarial game) with:
 3. **Bot engine:** Minimax with Alpha-Beta pruning ported from `Projeto2/algoritmo.LISP`, using the original weighted heuristic: `v = 3*depth + 5*(points_p1 - points_p2) + 2*(remaining_cells)`. Configurable depth/time limit.
 4. **AI chat panel** (right side): the human talks to an LLM in natural language ("move to G2", "muévete a la casilla 84", "which move is best?"). The LLM interprets the message and executes moves via **tool calling** against the backend. Chat also answers questions about the game state.
 5. **Data layer:** every game is logged (moves, scores, algorithm metrics: nodes generated, alpha/beta cuts, evaluation time) to SQLite. A `/stats` endpoint + simple stats view reproduces the "Análise Comparativa" tables of the original manuals (this is the data-analysis angle of the project).
-6. Optionally expose the Projeto1 solvers (BFS / DFS / A*) as an "analysis mode": given the current board, show what each search algorithm would do. Nice-to-have, Phase 6 only.
+6. **Algorithm comparison (core feature, user decision):** the Projeto1 solvers plus the manual's bonus trio — BFS, DFS, A* (h1/h2), IDA*, RBFS, SMA* — run on the current board via `POST /game/{id}/analyze` and are compared side by side (nodes generated/expanded, depth, penetrance, peak memory, time). Bot engines are also selectable per player (alphabeta / greedy / astar) for Bot-vs-Bot benchmarking.
 
 ## 3. Architecture
 
@@ -44,10 +44,10 @@ knight-game/
 ├── README.md
 ├── package.json          # root: orchestration scripts only
 ├── .gitignore            # MUST include backend/.env, __pycache__, node_modules, *.sqlite
-├── frontend/             # vanilla HTML + CSS + JS (no framework)
+├── frontend/             # React 18 + Vite (per user decision; no UI framework, plain CSS)
 │   ├── index.html
-│   ├── css/styles.css
-│   └── js/               # board.js, game.js, chat.js, api.js
+│   ├── vite.config.js
+│   └── src/              # App.jsx, api.js, components/, styles/
 └── backend/              # Python + FastAPI
     ├── requirements.txt
     ├── .env.example      # OPENAI_API_KEY=  (the real .env is NEVER committed)
@@ -82,9 +82,10 @@ Engine rules:
 - System prompt: the assistant is a game companion; it may only act through the provided tools; on the human's turn it may execute a move ONLY when the user clearly requests one; it must refuse moves that are not in `legal_moves`.
 - The API key comes ONLY from `backend/.env` (`OPENAI_API_KEY`). Never hardcode it, never log it, never commit it.
 
-### Frontend (vanilla JS)
+### Frontend (React + Vite)
 
-- Layout: board left (~65%), chat panel right (~35%). Responsive enough for a laptop screen; mobile is out of scope.
+- React 18 + Vite, plain CSS with design tokens (cyberpunk neon theme: Orbitron/Rajdhani/JetBrains Mono, cyan = P1, magenta = P2). No UI framework, no CSS framework.
+- Layout: board left (~65%), tabbed panel right (~35%: Chat / Analysis / Stats). Responsive enough for a laptop screen; mobile is out of scope.
 - Board renders from `GET /game/{id}` state. On the human's turn, fetch `legal_moves` and visually highlight those cells (e.g. brighter/outlined) while dimming the rest; clicking a highlighted cell also performs the move (chat is an alternative input, not the only one).
 - Show: both scores, whose turn it is, last move, and erased-cell animations for the symmetric/doubles rules (simple CSS transitions are fine).
 - Chat panel: message list + input. Messages go to `POST /game/{id}/chat`. When the LLM executes a move, the board refreshes.
@@ -104,9 +105,9 @@ Root `package.json` scripts (use `concurrently` as the only root dependency):
 
 ## 5. Technology versions (pin these)
 
-- Python 3.12.x · fastapi ~0.115 · uvicorn ~0.30 · openai ~1.x (latest 1.x) · pydantic ~2.x · pytest ~8.x
-- Node 20.x LTS (only for orchestration + static server) · concurrently ~9.x
-- Frontend: no framework, no bundler. Vanilla ES2022, CSS Grid for the board.
+- Python 3.12+ · fastapi 0.1xx · uvicorn · openai 1.x · pydantic 2.x · pytest 8.x
+- Node 20+ · concurrently 9.x
+- Frontend: React 18.3 + Vite 6 (user decision — supersedes the original vanilla-JS plan). CSS Grid for the board.
 - SQLite via Python stdlib `sqlite3` (no ORM — keep it simple).
 
 Before installing anything, verify version compatibility. Record final resolved versions in the README.

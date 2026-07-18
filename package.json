@@ -1,0 +1,14 @@
+{
+  "name": "knight-game",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Web remake of a university Common Lisp AI project: adversarial knight game with search-algorithm benchmarking and an LLM game companion",
+  "type": "module",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
