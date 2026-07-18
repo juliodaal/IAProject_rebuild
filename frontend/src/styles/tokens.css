@@ -1,0 +1,44 @@
+/* Design tokens — neon cyberpunk on near-black blue.
+   Fonts: Orbitron (display) + Rajdhani (UI) + JetBrains Mono (numbers). */
+
+:root {
+  /* surfaces */
+  --bg: #060913;
+  --bg-raised: #0b1020;
+  --bg-panel: #0d1326;
+  --bg-cell: #101830;
+  --bg-cell-dead: #070b16;
+  --border: rgba(120, 180, 255, 0.14);
+  --border-strong: rgba(120, 180, 255, 0.32);
+
+  /* neon accents */
+  --p1: #00e5ff;                 /* cyan — player 1 */
+  --p1-dim: rgba(0, 229, 255, 0.16);
+  --p1-glow: rgba(0, 229, 255, 0.55);
+  --p2: #ff2ec4;                 /* magenta — player 2 */
+  --p2-dim: rgba(255, 46, 196, 0.16);
+  --p2-glow: rgba(255, 46, 196, 0.55);
+  --gold: #ffc837;               /* doubles / highlights */
+  --danger: #ff4d6d;
+  --ok: #2dd4a7;
+
+  /* text */
+  --text: #e8f1ff;
+  --text-dim: #93a4c3;
+  --text-faint: #5a6a8a;
+
+  /* type */
+  --font-display: 'Orbitron', sans-serif;
+  --font-ui: 'Rajdhani', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* rhythm */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --gap: 8px;
+  --speed: 200ms;
+
+  /* z-scale */
+  --z-overlay: 100;
+  --z-modal: 200;
+}
